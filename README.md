@@ -108,7 +108,7 @@ security problem, see [SECURITY.md](SECURITY.md).
 
 ## Credits
 
-Built by Roman Nabukhotnyi, with help from [Claude Code](https://claude.com/claude-code).
+Built with help from [Claude Code](https://claude.com/claude-code).
 
 ## License
 
