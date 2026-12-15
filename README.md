@@ -5,61 +5,52 @@
 <h1 align="center">Parrot</h1>
 
 <p align="center">
-  A menu bar soundboard for macOS. Play your own sounds in voice chats, calls and meetings —
-  everyone hears them as if they came from your microphone.
+  A menu bar soundboard for macOS. Play sounds in any call, and everyone hears them through
+  your microphone.
 </p>
 
 ## Features
 
-- **Its own virtual microphone.** Parrot ships a small Core Audio driver, _Parrot Microphone_.
-  No extra audio tools or virtual cables to set up.
-- **Works in every app at once.** Parrot can make itself the system's default microphone while
-  it runs and switch back to your real mic when it quits.
-- **Your voice too.** Your real microphone is mixed in, so people still hear you.
-- **Global shortcuts.** Give any sound a hotkey and play it from any app.
-- **Lives in the menu bar.** Play sounds from a popover, drop audio files on the icon, or turn
-  Parrot off with one switch.
-- **Preview and trim.** Listen privately before playing, and trim sounds to the part you want
-  (up to 10 seconds).
+- **Built-in microphone.** One click to install. No virtual cables.
+- **Your voice too.** Talk and play sounds at the same time.
+- **Global hotkeys.** Play any sound from any app.
+- **Trim and preview.** Play just the best part. Only you hear previews.
+- **Menu bar app.** Drop audio files on the icon to add them.
 - **Automatic updates.**
 
-Supported formats: MP3, WAV, OGG, Opus, FLAC, M4A, AAC and WebM.
+Works with MP3, WAV, OGG, Opus, FLAC, M4A, AAC and WebM.
 
 ## Install
 
-Download the latest DMG from **[parrot.nabukhotnyi.com](https://parrot.nabukhotnyi.com)**, open it and drag Parrot to
-Applications. Parrot needs a Mac with Apple Silicon and macOS 13 Ventura or later.
+Needs a Mac with Apple Silicon and macOS 13 or later.
 
-Then click **Install Parrot Microphone** in the app. macOS asks for your password once, because
-the driver goes into `/Library/Audio/Plug-Ins/HAL`. You can remove it any time from **Settings →
-Audio → Uninstall**. It is also removed automatically if you delete Parrot.app from Applications.
+1. Download Parrot from **[parrot.nabukhotnyi.com](https://parrot.nabukhotnyi.com)** and drag
+   it to Applications.
+2. Open it and click **Set up**. macOS asks for your password once to add the microphone.
+3. In your call app, keep the microphone on **Default**.
+
+To uninstall, drag Parrot to the Trash. The microphone removes itself a couple of minutes later.
 
 ## How it works
 
 ```
  sounds ─┐
-         ├─► Web Audio mix ─► Parrot Microphone (output side) ─┐
- real mic┘                                                     │ loopback
-                                                               ▼
-                       call / meeting app ◄─ Parrot Microphone (input side)
+         ├─► mix ─► Parrot Microphone ─► call app
+ your mic┘
 ```
 
-- **The driver** (`driver/`) is a Core Audio HAL plug-in built on
-  [libASPL](https://github.com/gavv/libASPL). It exposes one device with an output and an input;
-  whatever is played into the output comes out of the input through a lock-free ring buffer.
-  The device only exists while Parrot is running, and it refuses to become the default _output_,
-  so macOS never routes your system audio into it.
-- **`parrot-audio`** (`driver/tools/parrot-audio.c`) is a tiny helper that reads and changes the
-  system default input. Parrot uses it to switch to Parrot Microphone and to restore your real
-  mic on quit, even after a crash.
-- **The app** (`src/`) is Electron + React. The renderer mixes sounds and your mic with Web Audio
-  and sends the result to Parrot Microphone with `setSinkId`.
+- **The driver** (`driver/`) is a small Core Audio plug-in built on
+  [libASPL](https://github.com/gavv/libASPL). Audio played into it comes out as a microphone.
+  It only exists while Parrot runs.
+- **`parrot-audio`** (`driver/tools/`) switches your Mac's default microphone to Parrot and back
+  when Parrot quits, even after a crash.
+- **The app** (`src/`) is Electron and React. It mixes your sounds and your mic and plays the
+  result into the driver.
 
-### Privacy
+## Privacy
 
-Parrot has no accounts and no analytics. Your sounds and your voice stay on your Mac; the
-library is in `~/Library/Application Support/Parrot`. The only network request Parrot makes is
-the **update check**: it downloads `latest-mac.yml` from the release bucket every few hours.
+No accounts, no analytics. Your sounds and your voice stay on your Mac. The only thing Parrot
+downloads is the update check, every few hours.
 
 ## Development
 
