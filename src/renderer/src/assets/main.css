@@ -1,0 +1,135 @@
+@import 'tailwindcss';
+
+/*
+ * Theme. Parrot follows the Mac's appearance (light or dark) and accent color.
+ * - `accent`: the system accent color, set at startup and when it changes (see main.tsx).
+ * - `fg`: overlays and strong text, white in dark mode and black in light mode
+ *   (e.g. bg-fg/5 for hover, border-fg/6 for hairlines).
+ * - Light mode flips the neutral scale, so "neutral-900 background, neutral-100 text"
+ *   reads as a light background with dark text without a second set of classes.
+ */
+@theme inline {
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-fg: var(--fg);
+  --color-separator: var(--separator);
+}
+
+:root {
+  color-scheme: dark;
+  --accent: #0a84ff;
+  --on-accent: #fff;
+  --fg: #fff;
+  --separator: rgb(0 0 0 / 0.5);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --accent: #007aff;
+    --fg: #000;
+    --separator: rgb(0 0 0 / 0.1);
+    --color-neutral-50: oklch(14.5% 0 0);
+    --color-neutral-100: oklch(20.5% 0 0);
+    --color-neutral-200: oklch(26.9% 0 0);
+    --color-neutral-300: oklch(37.1% 0 0);
+    --color-neutral-400: oklch(43.9% 0 0);
+    --color-neutral-600: oklch(70.8% 0 0);
+    --color-neutral-700: oklch(87% 0 0);
+    --color-neutral-800: oklch(92.2% 0 0);
+    --color-neutral-900: oklch(97% 0 0);
+    --color-neutral-950: oklch(99% 0 0);
+    /* Pale tints (300 and lighter) are only used for text, which needs a deep shade on light
+       backgrounds. Sound colors use 400, so they look the same in both modes. */
+    --color-rose-300: oklch(51.4% 0.222 16.935);
+    --color-amber-100: oklch(47.3% 0.137 46.201);
+    --color-amber-200: oklch(47.3% 0.137 46.201);
+    --color-amber-300: oklch(55.5% 0.163 48.998);
+    --color-emerald-300: oklch(50.8% 0.118 165.612);
+    --color-sky-300: oklch(50% 0.134 242.749);
+    --color-violet-300: oklch(49.1% 0.27 292.581);
+    --color-orange-300: oklch(55.3% 0.195 38.402);
+    --color-fuchsia-300: oklch(51.8% 0.253 323.949);
+    --color-lime-300: oklch(53.2% 0.157 131.589);
+  }
+}
+
+@keyframes progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Level meter on playing sounds: three bars bouncing out of step. */
+@keyframes level {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.level-meter > i {
+  transform-origin: bottom;
+  animation: level 0.9s ease-in-out infinite;
+}
+.level-meter > i:nth-child(2) {
+  animation-duration: 0.7s;
+  animation-delay: -0.3s;
+}
+.level-meter > i:nth-child(3) {
+  animation-duration: 1.1s;
+  animation-delay: -0.5s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .level-meter > i {
+    animation: none;
+    transform: scaleY(0.7);
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-neutral-950 text-neutral-100 antialiased select-none;
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+
+input,
+textarea {
+  @apply select-text;
+}
+
+/* Menu bar popover: transparent on macOS so the window's vibrancy shows through. */
+html.popover-mac body {
+  background: transparent;
+}
+html.popover body {
+  @apply bg-neutral-900;
+}
+
+/* macOS: the main window's header doubles as the title bar (see main/index.ts). */
+.titlebar {
+  -webkit-app-region: drag;
+}
+.titlebar :is(button, input, label, a, select, kbd) {
+  -webkit-app-region: no-drag;
+}
+
+/* macOS settings window: transparent so the sidebar's vibrancy shows through. */
+html.vibrant body {
+  background: transparent;
+}

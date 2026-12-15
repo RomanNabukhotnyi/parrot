@@ -1,0 +1,59 @@
+{
+  "name": "parrot",
+  "version": "0.1.0",
+  "description": "A menu bar soundboard for macOS: play your own sounds into voice chats, calls and meetings through a built-in virtual microphone",
+  "main": "./out/main/index.js",
+  "author": "Roman Nabukhotnyi",
+  "license": "MIT",
+  "homepage": "https://parrot.nabukhotnyi.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RomanNabukhotnyi/parrot.git"
+  },
+  "bugs": {
+    "url": "https://github.com/RomanNabukhotnyi/parrot/issues"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "lint": "eslint --cache .",
+    "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
+    "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
+    "typecheck": "pnpm typecheck:node && pnpm typecheck:web",
+    "start": "electron-vite preview",
+    "dev": "electron-vite dev",
+    "build": "pnpm typecheck && electron-vite build",
+    "postinstall": "install-electron && electron-builder install-app-deps",
+    "build:unpack": "pnpm build && electron-builder --dir",
+    "build:mac": "pnpm build:driver && electron-vite build && electron-builder --mac",
+    "build:driver": "bash driver/build.sh",
+    "release:mac": "set -a; [ -f .env.local ] && . ./.env.local; set +a; [ -n \"$APPLE_TEAM_ID\" ] || { echo 'APPLE_TEAM_ID is not set (see .env.example)' >&2; exit 1; }; pnpm build:driver && electron-vite build && electron-builder --mac --config electron-builder.release.yml --publish always"
+  },
+  "dependencies": {
+    "@electron-toolkit/utils": "^4.0.0",
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "@electron-toolkit/eslint-config-prettier": "^3.0.1",
+    "@electron-toolkit/eslint-config-ts": "^4.0.0",
+    "@electron-toolkit/tsconfig": "^2.0.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "electron": "^44.7.2",
+    "electron-builder": "^26.15.3",
+    "electron-vite": "^6.0.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.7",
+    "prettier": "^3.9.10",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.4"
+  },
+  "packageManager": "pnpm@10.26.2"
+}

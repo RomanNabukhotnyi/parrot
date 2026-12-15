@@ -1,0 +1,134 @@
+# Publishes a release, started manually (Actions → Release → Run workflow):
+#   1. bump "version" in package.json, commit and push
+#   2. run this workflow on that branch
+# The run stops early unless the version is higher than the published one.
+#
+# Builds, signs and notarizes the macOS app and uploads it (DMG, zip and update info) to
+# the R2/S3 bucket that the app's auto-updater reads (see electron-builder.release.yml).
+#
+# Secrets (in the 'release' environment, Settings → Environments):
+#   CSC_LINK                   Developer ID Application certificate + key, exported as .p12, base64-encoded
+#   CSC_KEY_PASSWORD           Password of that .p12
+#   APPLE_ID                   Apple ID used for notarization
+#   APPLE_APP_SPECIFIC_PASSWORD  App-specific password for that Apple ID
+#   APPLE_TEAM_ID              Team ID of the certificate
+#   AWS_ACCESS_KEY_ID          R2 API token with write access to the bucket
+#   AWS_SECRET_ACCESS_KEY
+#
+# Variables (same environment, not secret):
+#   BUCKET_PUBLIC_URL          Public URL of the bucket (releases go in its parrot/ folder)
+#   BUCKET_NAME                Bucket name
+#   BUCKET_ENDPOINT            S3 API endpoint, e.g. https://<account-id>.r2.cloudflarestorage.com
+# (Same names as in a local .env.local; see .env.example.)
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      allow_overwrite:
+        description: Re-publish a version that is already published (e.g. after a failed run)
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Same checks as CI (typecheck, lint, driver + tests, build); the release only runs if they pass.
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  mac:
+    needs: check
+    # Secrets below come from this deployment environment (Settings → Environments).
+    environment: release
+    runs-on: macos-15 # Apple Silicon, matches the arm64 build
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version from package.json "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # Installed apps only update to a HIGHER version, so publishing the same version again
+      # would silently replace the files without anyone getting the update.
+      - name: Check the version is new
+        env:
+          ALLOW_OVERWRITE: ${{ inputs.allow_overwrite }}
+          BUCKET_PUBLIC_URL: ${{ vars.BUCKET_PUBLIC_URL }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          url=${BUCKET_PUBLIC_URL%/}/parrot # the folder set in electron-builder.release.yml
+          [ -n "$url" ] || { echo "::error::Missing variable BUCKET_PUBLIC_URL"; exit 1; }
+
+          status=$(curl -sS -o latest-mac.yml.published -w '%{http_code}' "$url/latest-mac.yml")
+          case "$status" in
+            200) published=$(awk '/^version:/ {print $2; exit}' latest-mac.yml.published) ;;
+            403 | 404) published="" ;; # nothing published yet
+            *) echo "::error::Could not read $url/latest-mac.yml (HTTP $status)"; exit 1 ;;
+          esac
+          rm -f latest-mac.yml.published
+
+          if [ -z "$published" ]; then
+            echo "No published version yet; releasing $version."
+          elif [ "$published" = "$version" ]; then
+            if [ "$ALLOW_OVERWRITE" = true ]; then
+              echo "::warning::Re-publishing $version (allow_overwrite). Apps that already have $version will not update."
+            else
+              echo "::error::Version $version is already published. Bump \"version\" in package.json, or run again with \"allow_overwrite\" to replace it."
+              exit 1
+            fi
+          elif [ "$(printf '%s\n%s\n' "$published" "$version" | sort -V | tail -1)" = "$published" ]; then
+            echo "::error::Version $version is lower than the published $published. Installed apps would never get it."
+            exit 1
+          else
+            echo "Published: $published -> releasing $version."
+          fi
+
+      - name: Check release configuration
+        env:
+          HAS_CERT: ${{ secrets.CSC_LINK != '' }}
+          HAS_NOTARIZATION: ${{ secrets.APPLE_ID != '' && secrets.APPLE_APP_SPECIFIC_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
+          HAS_BUCKET_KEYS: ${{ secrets.AWS_ACCESS_KEY_ID != '' && secrets.AWS_SECRET_ACCESS_KEY != '' }}
+          HAS_BUCKET: ${{ vars.BUCKET_PUBLIC_URL != '' && vars.BUCKET_NAME != '' && vars.BUCKET_ENDPOINT != '' }}
+        run: |
+          missing=()
+          [ "$HAS_CERT" = true ] || missing+=("secret CSC_LINK")
+          # Also baked into the app: it only installs a driver signed by this team.
+          [ "$HAS_NOTARIZATION" = true ] || missing+=("secrets APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID")
+          [ "$HAS_BUCKET_KEYS" = true ] || missing+=("secrets AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY")
+          [ "$HAS_BUCKET" = true ] || missing+=("variables BUCKET_PUBLIC_URL / BUCKET_NAME / BUCKET_ENDPOINT")
+          if [ ${#missing[@]} -gt 0 ]; then
+            printf '::error::Missing %s\n' "${missing[@]}"
+            exit 1
+          fi
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build, sign, notarize and publish
+        run: pnpm release:mac
+        env:
+          # electron-builder imports the certificate into a temporary keychain itself.
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          BUCKET_PUBLIC_URL: ${{ vars.BUCKET_PUBLIC_URL }}
+          BUCKET_NAME: ${{ vars.BUCKET_NAME }}
+          BUCKET_ENDPOINT: ${{ vars.BUCKET_ENDPOINT }}
+
+      - name: Verify the app is signed and notarized
+        run: |
+          app=$(ls -d dist/mac*/Parrot.app | head -1)
+          codesign --verify --deep --strict "$app"
+          spctl --assess --type execute --verbose "$app"
+          xcrun stapler validate "$app"

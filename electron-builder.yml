@@ -1,0 +1,65 @@
+appId: com.nabukhotnyi.parrot
+productName: Parrot
+directories:
+  buildResources: build
+files:
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!driver/**'
+  - '!website/**'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
+  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+asarUnpack:
+  - resources/**
+mac:
+  # The virtual microphone driver; the app copies it to /Library/Audio/Plug-Ins/HAL on request.
+  extraResources:
+    - from: driver/build/ParrotMicrophone.driver
+      to: ParrotMicrophone.driver
+    # Helper that switches the system default input to Parrot Microphone and back.
+    - from: driver/build/parrot-audio
+      to: parrot-audio
+    # MIT license notice of the library the driver is built on.
+    - from: driver/vendor/libASPL/LICENSE
+      to: LICENSE.libASPL.txt
+  entitlementsInherit: build/entitlements.mac.plist
+  # Sign the driver as a bundle, not just the Mach-O inside it: electron-builder finds and
+  # re-signs that binary on its own, which would otherwise break the bundle's ad-hoc seal
+  # (codesign --verify --deep fails, and so does notarization). Relative to Parrot.app/.
+  binaries:
+    - Contents/Resources/ParrotMicrophone.driver
+  extendInfo:
+    NSMicrophoneUsageDescription: Parrot mixes your microphone with sounds so people in calls can still hear you.
+    # A menu bar app: no Dock icon or app menu.
+    LSUIElement: true
+  # identity: null
+  # Parrot supports Apple Silicon on macOS 13 Ventura or later (see README and website).
+  # Older macOS refuses to open the app with a clear message instead of misbehaving.
+  minimumSystemVersion: '13.0'
+  # Auto-update on macOS needs the .zip (the .dmg is for first installs). arm64 only, set
+  # explicitly so the result doesn't depend on which Mac runs the build.
+  target:
+    - target: dmg
+      arch: arm64
+    - target: zip
+      arch: arm64
+  # No `notarize: false`: electron-builder notarizes automatically when APPLE_ID,
+  # APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID are set (needed for updates to install
+  # without Gatekeeper warnings), and skips it otherwise.
+dmg:
+  artifactName: ${name}-${version}.${ext}
+npmRebuild: false
+# Lock the packaged app down: without these, any local program could start Parrot as plain
+# Node.js (ELECTRON_RUN_AS_NODE, NODE_OPTIONS, --inspect) and run its own code with
+# Parrot's microphone permission. Development builds are unaffected.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+# Parrot's UI is English; other Chromium translations only add ~49 MB to the app.
+electronLanguages:
+  - en

@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  # Also run by release.yml before building a release.
+  workflow_call:
+
+concurrency:
+  # github.workflow is the *calling* workflow's name when run from release.yml, so a push to
+  # the same branch can't cancel a release's checks (or the other way round).
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # macOS: the Core Audio driver and its tests only build there.
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version from package.json "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - name: Build driver (runs its unit tests)
+        run: pnpm build:driver
+      - run: pnpm exec electron-vite build

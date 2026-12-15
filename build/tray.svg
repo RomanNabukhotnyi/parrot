@@ -1,0 +1,37 @@
+<!-- Menu bar icon source: the app icon's parrot as a black silhouette with the eye cut out.
+     macOS treats it as a template image (only the alpha matters) and tints it for the menu bar.
+     Rendered to resources/trayTemplate(.png, @2x.png); the "off" variant is the same at 35% opacity. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="190 210 700 700">
+  <defs>
+    <mask id="eye">
+      <rect x="0" y="0" width="1100" height="1100" fill="#fff" />
+      <circle cx="530" cy="400" r="46" fill="#000" />
+      <!-- Gap between head and beak, so the hook reads as a beak -->
+      <path
+        d="M 600 335 C 640 400, 640 480, 612 538"
+        stroke="#000"
+        stroke-width="20"
+        fill="none"
+        stroke-linecap="round"
+      />
+    </mask>
+    <clipPath id="crop">
+      <rect x="190" y="210" width="700" height="690" />
+    </clipPath>
+  </defs>
+  <g id="glyph" fill="#000" mask="url(#eye)" clip-path="url(#crop)">
+    <path
+      d="M 250 960 C 230 800, 250 700, 300 610 C 250 540, 240 450, 280 370
+         C 330 270, 440 225, 540 240 C 640 255, 700 330, 705 420
+         C 710 500, 680 560, 640 610 C 700 700, 730 820, 720 960 Z"
+    />
+    <path
+      d="M 600 335 C 730 300, 840 390, 840 520 C 840 590, 815 650, 770 690
+         C 790 640, 790 590, 765 560 C 730 520, 670 512, 612 538 Z"
+    />
+    <path
+      d="M 615 540 C 670 515, 735 528, 755 565 C 760 610, 735 645, 690 650
+         C 650 625, 625 590, 615 540 Z"
+    />
+  </g>
+</svg>

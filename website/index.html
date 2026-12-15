@@ -1,0 +1,1617 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parrot — a soundboard for your calls</title>
+    <meta
+      name="description"
+      content="Play your own sounds in voice chats, calls and meetings. A menu bar soundboard for macOS with its own virtual microphone."
+    />
+    <meta property="og:title" content="Parrot — a soundboard for your calls" />
+    <meta
+      property="og:description"
+      content="Play your own sounds in voice chats, calls and meetings. No audio setup needed."
+    />
+    <link rel="canonical" href="https://parrot.nabukhotnyi.com/" />
+    <meta property="og:url" content="https://parrot.nabukhotnyi.com/" />
+    <meta property="og:image" content="https://parrot.nabukhotnyi.com/icon.png" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <style>
+      :root {
+        --bg: #0a0a0a;
+        --panel: #141414;
+        --panel-2: #1c1c1c;
+        --line: #262626;
+        --text: #f5f5f5;
+        --muted: #a3a3a3;
+        --dim: #737373;
+        --sky: #38bdf8;
+        --blue: #1d4ed8;
+        --red: #ef4444;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      a {
+        color: inherit;
+      }
+      .wrap {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+
+      /* Nav */
+      nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 0;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 650;
+        text-decoration: none;
+      }
+      .brand img {
+        width: 32px;
+        height: 32px;
+      }
+      nav .links {
+        display: flex;
+        gap: 24px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      nav .links a {
+        text-decoration: none;
+      }
+      nav .links a:hover {
+        color: var(--text);
+      }
+
+      /* Hero */
+      .hero {
+        text-align: center;
+        padding: 64px 0 40px;
+        position: relative;
+      }
+      .hero::before {
+        content: '';
+        position: absolute;
+        inset: -120px 0 auto;
+        height: 520px;
+        background: radial-gradient(
+          closest-side,
+          rgba(56, 189, 248, 0.18),
+          rgba(29, 78, 216, 0.08) 55%,
+          transparent
+        );
+        z-index: -1;
+      }
+      .hero .icon {
+        width: 112px;
+        height: 112px;
+        filter: drop-shadow(0 20px 40px rgba(29, 78, 216, 0.35));
+      }
+      h1 {
+        font-size: clamp(36px, 6vw, 60px);
+        line-height: 1.05;
+        letter-spacing: -0.03em;
+        margin: 24px auto 16px;
+        max-width: 760px;
+      }
+      h1 .accent {
+        background: linear-gradient(90deg, var(--red), #f59e0b 45%, var(--sky));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .lede {
+        font-size: clamp(17px, 2.2vw, 20px);
+        color: var(--muted);
+        max-width: 620px;
+        margin: 0 auto 32px;
+      }
+      .cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--text);
+        color: #0a0a0a;
+        text-decoration: none;
+        font-weight: 600;
+        padding: 14px 22px;
+        border-radius: 12px;
+        transition:
+          transform 0.15s,
+          box-shadow 0.15s;
+        box-shadow: 0 10px 30px rgba(255, 255, 255, 0.08);
+      }
+      .cta:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 14px 36px rgba(255, 255, 255, 0.14);
+      }
+      .cta svg {
+        width: 18px;
+        height: 18px;
+      }
+      .ctas {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+      }
+      .cta.ghost {
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text);
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+      .cta.ghost:hover {
+        background: rgba(255, 255, 255, 0.1);
+        box-shadow: inset 0 0 0 1px #3a3a3a;
+      }
+      .req {
+        margin-top: 14px;
+        font-size: 13px;
+        color: var(--dim);
+      }
+
+      /* Demo: a Mac menu bar with Parrot's popover open, as in the app. */
+      .stage {
+        position: relative;
+        margin: 56px auto 0;
+        max-width: 860px;
+        height: 400px;
+        border-radius: 14px;
+        overflow: hidden;
+        text-align: left;
+        background:
+          radial-gradient(60% 80% at 15% 20%, #3b2a6b 0%, transparent 60%),
+          radial-gradient(60% 70% at 85% 80%, #0e4f6e 0%, transparent 60%),
+          linear-gradient(160deg, #1b1530, #0b1a24);
+        border: 1px solid var(--line);
+        box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6);
+      }
+      .menubar {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        height: 28px;
+        padding: 0 14px;
+        background: rgba(20, 20, 24, 0.55);
+        backdrop-filter: blur(20px);
+        font-size: 13px;
+        color: #e5e5e5;
+      }
+      .menubar b {
+        font-weight: 650;
+      }
+      .menubar .spacer {
+        flex: 1;
+      }
+      .menubar .parrot {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 22px;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.2);
+      }
+      .menubar .parrot img {
+        width: 17px;
+        height: 17px;
+        filter: invert(1);
+      }
+      /* A call on the left of the demo: "You" lights up while a sound plays. */
+      .call {
+        position: absolute;
+        top: 56px;
+        left: 28px;
+        width: 330px;
+        border-radius: 12px;
+        background: rgba(24, 24, 28, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        overflow: hidden;
+        font-size: 12px;
+        color: #e5e5e5;
+      }
+      .call .bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 30px;
+        padding: 0 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        color: #a3a3a3;
+      }
+      .call .bar i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #ff5f57;
+      }
+      .call .bar i:nth-child(2) {
+        background: #febc2e;
+      }
+      .call .bar i:nth-child(3) {
+        background: #28c840;
+        margin-right: 8px;
+      }
+      .call .people {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        padding: 8px;
+      }
+      .person {
+        position: relative;
+        display: grid;
+        place-items: center;
+        height: 96px;
+        border-radius: 8px;
+        background: #202024;
+        transition: box-shadow 0.15s;
+      }
+      .person .face {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--c);
+        color: #0a0a0a;
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .person .who {
+        position: absolute;
+        left: 8px;
+        bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: #d4d4d4;
+        font-size: 11px;
+      }
+      .person.speaking {
+        box-shadow: 0 0 0 2px #34d399;
+      }
+      .person .hears {
+        position: absolute;
+        top: 6px;
+        right: 8px;
+        display: none;
+        color: #6ee7b7;
+        font-size: 11px;
+      }
+      .person.speaking .hears {
+        display: block;
+      }
+      .person .meter {
+        display: none;
+        align-items: flex-end;
+        gap: 2px;
+        height: 9px;
+        color: #34d399;
+      }
+      .person.speaking .meter {
+        display: inline-flex;
+      }
+      .person .meter i {
+        width: 2px;
+        height: 100%;
+        border-radius: 1px;
+        background: currentColor;
+        transform-origin: bottom;
+        animation: level 0.9s ease-in-out infinite;
+      }
+      .person .meter i:nth-child(2) {
+        animation-duration: 0.7s;
+        animation-delay: -0.3s;
+      }
+      .person .meter i:nth-child(3) {
+        animation-duration: 1.1s;
+        animation-delay: -0.5s;
+      }
+      @media (max-width: 900px) {
+        .call {
+          display: none;
+        }
+      }
+      .popover {
+        position: absolute;
+        top: 34px;
+        right: 96px;
+        width: 360px;
+        border-radius: 12px;
+        background: rgba(38, 38, 42, 0.78);
+        backdrop-filter: blur(30px) saturate(1.6);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+        color: #f5f5f5;
+        font-size: 13px;
+      }
+      .popover header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px 0;
+      }
+      .popover header strong {
+        font-size: 14px;
+      }
+      .switch {
+        position: relative;
+        width: 36px;
+        height: 20px;
+        flex: none;
+        border: 0;
+        border-radius: 999px;
+        background: #525252;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      .switch::after {
+        content: '';
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        transition: transform 0.15s;
+      }
+      .switch[aria-checked='true'] {
+        background: var(--sky);
+      }
+      .switch[aria-checked='true']::after {
+        transform: translateX(16px);
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(16, 185, 129, 0.15);
+        color: #6ee7b7;
+        font-size: 12px;
+      }
+      .pill::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #34d399;
+      }
+      .popover .tools {
+        display: flex;
+        margin-left: auto;
+      }
+      .popover .icon {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border: 0;
+        border-radius: 6px;
+        padding: 0;
+        background: none;
+        color: #d4d4d4;
+        cursor: pointer;
+      }
+      .popover .icon:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+      }
+      .popover .icon[hidden] {
+        display: none;
+      }
+      .popover .icon svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .popover .stop svg {
+        width: 14px;
+        height: 14px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        padding: 8px 12px;
+        transition: opacity 0.2s;
+      }
+      .grid.off {
+        opacity: 0.4;
+        pointer-events: none;
+      }
+      .tile {
+        position: relative;
+        height: 48px;
+        border: 0;
+        border-radius: 8px;
+        padding: 6px 10px;
+        overflow: hidden;
+        background: color-mix(in srgb, var(--c) 15%, transparent);
+        color: #fafafa;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition:
+          transform 0.1s,
+          box-shadow 0.15s;
+      }
+      .tile:hover {
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+      }
+      .tile:active {
+        transform: scale(0.97);
+      }
+      .tile:focus-visible {
+        outline: 2px solid var(--sky);
+        outline-offset: 2px;
+      }
+      .tile[hidden] {
+        display: none;
+      }
+      .tile .name {
+        position: relative;
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-weight: 550;
+      }
+      .tile .meta {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        color: #a3a3a3;
+        font-variant-numeric: tabular-nums;
+      }
+      .tile kbd {
+        margin-left: auto;
+        font: inherit;
+        color: #a3a3a3;
+      }
+      .tile .meter {
+        display: none;
+        align-items: flex-end;
+        gap: 2px;
+        height: 10px;
+      }
+      .tile .meter i {
+        width: 2px;
+        height: 100%;
+        border-radius: 1px;
+        background: currentColor;
+        transform-origin: bottom;
+        animation: level 0.9s ease-in-out infinite;
+      }
+      .tile .meter i:nth-child(2) {
+        animation-duration: 0.7s;
+        animation-delay: -0.3s;
+      }
+      .tile .meter i:nth-child(3) {
+        animation-duration: 1.1s;
+        animation-delay: -0.5s;
+      }
+      .tile.playing {
+        box-shadow: 0 0 0 1px var(--c);
+      }
+      .tile.playing::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: color-mix(in srgb, var(--c) 25%, transparent);
+        transform-origin: left;
+        animation: progress var(--d, 2s) linear forwards;
+      }
+      .tile.playing .len {
+        color: var(--c);
+      }
+      .tile.playing .meter {
+        display: inline-flex;
+        color: var(--c);
+      }
+      .popover footer {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        padding: 10px 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        color: inherit;
+        font-size: 13px;
+      }
+      .popover footer > svg {
+        width: 16px;
+        height: 16px;
+        flex: none;
+        fill: none;
+        stroke: #a3a3a3;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .popover footer input[type='range'] {
+        flex: 1;
+        min-width: 0;
+        accent-color: var(--sky);
+      }
+      .popover footer output {
+        width: 36px;
+        text-align: right;
+        color: #a3a3a3;
+        font-variant-numeric: tabular-nums;
+      }
+      .mix {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border: 0;
+        border-radius: 999px;
+        padding: 4px 8px;
+        background: rgba(255, 255, 255, 0.06);
+        color: #a3a3a3;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .mix svg {
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .mix[aria-checked='true'] {
+        background: var(--sky);
+        color: #fff;
+      }
+      @keyframes level {
+        0%,
+        100% {
+          transform: scaleY(0.35);
+        }
+        50% {
+          transform: scaleY(1);
+        }
+      }
+      @media (max-width: 640px) {
+        .stage {
+          height: 370px;
+        }
+        .menubar .apps {
+          display: none;
+        }
+        .popover {
+          left: 8px;
+          right: 8px;
+          width: auto;
+        }
+      }
+      .try {
+        margin-top: 14px;
+        font-size: 13px;
+        color: var(--dim);
+      }
+      .try kbd,
+      details kbd {
+        font: inherit;
+        color: var(--muted);
+        background: var(--panel-2);
+        border-radius: 4px;
+        padding: 1px 5px;
+      }
+      @keyframes progress {
+        from {
+          transform: scaleX(0);
+        }
+        to {
+          transform: scaleX(1);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .tile.playing::before {
+          animation: none;
+          transform: scaleX(0.6);
+        }
+        .tile .meter i {
+          animation: none;
+          transform: scaleY(0.7);
+        }
+      }
+
+      /* Sections */
+      section {
+        padding: 96px 0 0;
+      }
+      h2 {
+        font-size: clamp(28px, 4vw, 40px);
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+        margin: 0 0 12px;
+      }
+      .sub {
+        color: var(--muted);
+        margin: 0 0 40px;
+        max-width: 640px;
+      }
+      .features {
+        display: grid;
+        /* Two columns (a 2 × 2 grid of four cards), one on narrow screens. */
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+        gap: 16px;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 24px;
+      }
+      .card .ico {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--c) 15%, transparent);
+        color: var(--c);
+      }
+      .card .ico svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .card h3 {
+        margin: 12px 0 6px;
+        font-size: 17px;
+      }
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 16px;
+        counter-reset: step;
+      }
+      .steps .card {
+        counter-increment: step;
+      }
+      .steps .card::before {
+        content: counter(step);
+        display: inline-grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--panel-2);
+        color: var(--sky);
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .note {
+        margin-top: 16px;
+        font-size: 14px;
+        color: var(--dim);
+      }
+      details {
+        border-bottom: 1px solid var(--line);
+        padding: 18px 0;
+      }
+      details:first-of-type {
+        border-top: 1px solid var(--line);
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        list-style: none;
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary::after {
+        content: '+';
+        color: var(--dim);
+        font-weight: 400;
+      }
+      details[open] summary::after {
+        content: '–';
+      }
+      details p {
+        color: var(--muted);
+        margin: 10px 0 0;
+        max-width: 760px;
+      }
+      .final {
+        text-align: center;
+        padding: 112px 0 96px;
+      }
+      .final h2 {
+        margin-bottom: 28px;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 28px 0 40px;
+        color: var(--dim);
+        font-size: 13px;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      @media (max-width: 640px) {
+        nav .links {
+          display: none;
+        }
+      }
+    </style>
+    <script defer src="https://assets.onedollarstats.com/stonks.js"></script>
+  </head>
+  <body>
+    <div class="wrap">
+      <nav>
+        <a class="brand" href="#"><img src="icon.png" alt="" /> Parrot</a>
+        <div class="links">
+          <a href="#features">Features</a>
+          <a href="#how">How it works</a>
+          <a href="#faq">FAQ</a>
+          <a href="https://github.com/RomanNabukhotnyi/parrot">GitHub</a>
+        </div>
+      </nav>
+
+      <header class="hero">
+        <img class="icon" src="icon.png" alt="Parrot app icon" />
+        <h1>A soundboard for <span class="accent">your calls</span></h1>
+        <p class="lede">
+          Play your own sounds in voice chats, calls and meetings. Everyone hears them as if they
+          came from your microphone. No audio setup needed.
+        </p>
+        <div class="ctas">
+          <a class="cta download" href="#">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.83-.81-3-.79-1.55.02-2.97.9-3.77 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.09 1.75-.96 2.79 1.02.08 2.05-.52 2.68-1.27z"
+              />
+            </svg>
+            <span class="download-label">Download for Mac</span>
+          </a>
+          <a class="cta ghost" href="https://github.com/RomanNabukhotnyi/parrot">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"
+              />
+            </svg>
+            View source
+          </a>
+        </div>
+        <div class="req">Free and open source · Apple Silicon · macOS 13+</div>
+
+        <div class="stage" role="group" aria-label="Try Parrot">
+          <div class="menubar" aria-hidden="true">
+            <b>Finder</b> <span class="apps">File</span><span class="apps">Edit</span
+            ><span class="apps">View</span>
+            <span class="spacer"></span>
+            <span class="parrot"><img src="tray.png" alt="" /></span>
+            <span>Mon 9:41</span>
+          </div>
+          <div class="call" aria-hidden="true">
+            <div class="bar"><i></i><i></i><i></i>Weekly sync · 4 people</div>
+            <div class="people">
+              <div class="person">
+                <span class="face" style="--c: #fda4af">AK</span><span class="who">Alex</span>
+              </div>
+              <div class="person">
+                <span class="face" style="--c: #93c5fd">SM</span><span class="who">Sam</span>
+              </div>
+              <div class="person">
+                <span class="face" style="--c: #fcd34d">JR</span><span class="who">Jordan</span>
+              </div>
+              <div class="person you">
+                <span class="face" style="--c: #86efac">You</span>
+                <span class="hears">Everyone hears it</span>
+                <span class="who"
+                  ><span class="meter"><i></i><i></i><i></i></span>You · Parrot Microphone</span
+                >
+              </div>
+            </div>
+          </div>
+          <div class="popover">
+            <header>
+              <button
+                type="button"
+                class="switch power"
+                role="switch"
+                aria-checked="true"
+                aria-label="Parrot on/off"
+              ></button>
+              <strong>Parrot</strong>
+              <span class="pill">Mic: Parrot</span>
+              <span class="tools">
+                <button type="button" class="icon stop" title="Stop all sounds (Esc)" hidden>
+                  <svg viewBox="0 0 24 24">
+                    <rect x="6" y="6" width="12" height="12" rx="1.5" />
+                  </svg>
+                </button>
+                <span class="icon" title="Add sounds…" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+                </span>
+                <span class="icon" title="Settings, updates and Quit" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <circle cx="5" cy="12" r="1" />
+                    <circle cx="12" cy="12" r="1" />
+                    <circle cx="19" cy="12" r="1" />
+                  </svg>
+                </span>
+              </span>
+            </header>
+            <div class="grid">
+              <button type="button" class="tile" data-sound="airhorn" style="--c: #fb7185">
+                <span class="name">Airhorn</span>
+                <span class="meta"
+                  ><span class="meter" aria-hidden="true"><i></i><i></i><i></i></span
+                  ><span class="len" data-len="1.8s">1.8s</span><kbd>⌥1</kbd></span
+                >
+              </button>
+              <button type="button" class="tile" data-sound="drumroll" style="--c: #38bdf8">
+                <span class="name">Drumroll</span>
+                <span class="meta"
+                  ><span class="meter" aria-hidden="true"><i></i><i></i><i></i></span
+                  ><span class="len" data-len="4.1s">4.1s</span><kbd>⌥2</kbd></span
+                >
+              </button>
+              <button type="button" class="tile" data-sound="trombone" style="--c: #fbbf24">
+                <span class="name">Sad trombone</span>
+                <span class="meta"
+                  ><span class="meter" aria-hidden="true"><i></i><i></i><i></i></span
+                  ><span class="len" data-len="3.2s">3.2s</span><kbd>⌥3</kbd></span
+                >
+              </button>
+              <button type="button" class="tile" data-sound="applause" style="--c: #34d399">
+                <span class="name">Applause</span>
+                <span class="meta"
+                  ><span class="meter" aria-hidden="true"><i></i><i></i><i></i></span
+                  ><span class="len" data-len="3.3s">3.3s</span><kbd>⌥4</kbd></span
+                >
+              </button>
+              <button type="button" class="tile" data-sound="crickets" style="--c: #a78bfa">
+                <span class="name">Crickets</span>
+                <span class="meta"
+                  ><span class="meter" aria-hidden="true"><i></i><i></i><i></i></span
+                  ><span class="len" data-len="3.0s">3.0s</span><kbd>⌥5</kbd></span
+                >
+              </button>
+              <button type="button" class="tile" data-sound="bruh" style="--c: #fb923c">
+                <span class="name">Bruh</span>
+                <span class="meta"
+                  ><span class="meter" aria-hidden="true"><i></i><i></i><i></i></span
+                  ><span class="len" data-len="0.9s">0.9s</span><kbd>⌥6</kbd></span
+                >
+              </button>
+              <button type="button" class="tile" data-sound="tada" style="--c: #e879f9">
+                <span class="name">Ta-da!</span>
+                <span class="meta"
+                  ><span class="meter" aria-hidden="true"><i></i><i></i><i></i></span
+                  ><span class="len" data-len="1.9s">1.9s</span><kbd>⌥7</kbd></span
+                >
+              </button>
+              <button type="button" class="tile" data-sound="rimshot" style="--c: #a3e635">
+                <span class="name">Rimshot</span>
+                <span class="meta"
+                  ><span class="meter" aria-hidden="true"><i></i><i></i><i></i></span
+                  ><span class="len" data-len="1.9s">1.9s</span><kbd>⌥8</kbd></span
+                >
+              </button>
+            </div>
+            <footer>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M11 5 6 9H3v6h3l5 4Z" />
+                <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+              </svg>
+              <input class="volume" type="range" min="0" max="100" value="80" aria-label="Volume" />
+              <output>80%</output>
+              <button type="button" class="mix" role="switch" aria-checked="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="9" y="3" width="6" height="11" rx="3" />
+                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+                </svg>
+                Mix mic
+              </button>
+            </footer>
+          </div>
+        </div>
+        <p class="try">
+          Try it: click a sound or press <kbd>⌥1</kbd>–<kbd>⌥8</kbd>. Hold <kbd>⇧</kbd> to play one
+          on top of another, <kbd>Esc</kbd> stops everything.
+        </p>
+      </header>
+
+      <section id="features">
+        <h2>What it does</h2>
+        <p class="sub"></p>
+        <div class="features">
+          <div class="card">
+            <div class="ico" style="--c: #38bdf8">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+              </svg>
+            </div>
+            <h3>Built-in microphone</h3>
+            <p>One click to install. No virtual cables.</p>
+          </div>
+          <div class="card">
+            <div class="ico" style="--c: #34d399">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />
+                <path d="M8 10h.01M12 10h.01M16 10h.01" />
+              </svg>
+            </div>
+            <h3>Your voice too</h3>
+            <p>Talk and play sounds at the same time.</p>
+          </div>
+          <div class="card">
+            <div class="ico" style="--c: #a78bfa">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="6" width="20" height="12" rx="2" />
+                <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
+              </svg>
+            </div>
+            <h3>Global hotkeys</h3>
+            <p>Play any sound from any app.</p>
+          </div>
+          <div class="card">
+            <div class="ico" style="--c: #fb7185">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 12h2M6 8v8M10 5v14M14 9v6M18 7v10M22 12h-2" />
+              </svg>
+            </div>
+            <h3>Trim and preview</h3>
+            <p>Play just the best part. Only you hear previews.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="how">
+        <h2>How it works</h2>
+        <p class="sub">Works in any app that uses a microphone.</p>
+        <div class="steps">
+          <div class="card">
+            <h3>Install</h3>
+            <p>Drag Parrot to Applications.</p>
+          </div>
+          <div class="card">
+            <h3>Add the microphone</h3>
+            <p>Click <strong>Set up</strong> and enter your password once.</p>
+          </div>
+          <div class="card">
+            <h3>Add sounds</h3>
+            <p>Drop audio files on the menu bar icon.</p>
+          </div>
+          <div class="card">
+            <h3>Play</h3>
+            <p>Click a sound or press its hotkey.</p>
+          </div>
+        </div>
+        <p class="note">
+          Tip: in your call app, keep the microphone on <strong>Default</strong> and turn off noise
+          suppression.
+        </p>
+      </section>
+
+      <section id="faq">
+        <h2>Questions</h2>
+        <p class="sub"></p>
+        <details>
+          <summary>Which apps does it work with?</summary>
+          <p>
+            Any app that uses your microphone. If it isn't set to Default, pick “Parrot Microphone”.
+          </p>
+        </details>
+        <details>
+          <summary>What does the virtual microphone install?</summary>
+          <p>A small audio plug-in. It's only active while Parrot runs.</p>
+        </details>
+        <details>
+          <summary>Where is Parrot's window?</summary>
+          <p>
+            In the menu bar. Settings are under the <strong>…</strong> button, or press
+            <kbd>⌘,</kbd>.
+          </p>
+        </details>
+        <details>
+          <summary>Does Parrot send my audio anywhere?</summary>
+          <p>No. It has no analytics and only connects to the internet to check for updates.</p>
+        </details>
+        <details>
+          <summary>Can I set how loud sounds are?</summary>
+          <p>Yes. Every sound and your mic have their own volume.</p>
+        </details>
+        <details>
+          <summary>Is there a Windows or Intel Mac version?</summary>
+          <p>Not yet. Apple Silicon Macs only.</p>
+        </details>
+        <details>
+          <summary>How do I uninstall it?</summary>
+          <p>Drag Parrot to the Trash. The microphone removes itself shortly after.</p>
+        </details>
+      </section>
+
+      <section class="final">
+        <h2>Make your next call louder.</h2>
+        <a class="cta download" href="#">
+          <span class="download-label">Download for Mac</span>
+        </a>
+        <div class="req">Free and open source · Apple Silicon · macOS 13+</div>
+      </section>
+
+      <footer>
+        <span
+          >© <span id="year">2026</span> Roman Nabukhotnyi ·
+          <a href="https://github.com/RomanNabukhotnyi/parrot/blob/main/LICENSE">MIT License</a> ·
+          <a href="https://github.com/RomanNabukhotnyi/parrot">GitHub</a></span
+        >
+        <span class="version"></span>
+      </footer>
+    </div>
+
+    <script>
+      // Download links point at the newest release in the update bucket. latest-mac.yml is
+      // the file the app's auto-updater reads. If it can't be fetched (e.g. the bucket doesn't
+      // allow cross-origin reads), the fallback release below is used.
+      const RELEASES = 'https://downloads.nabukhotnyi.com/parrot'
+      // Keep in step with the latest release (the DMG name is parrot-<version>.dmg).
+      const FALLBACK = { version: '0.1.0', dmg: 'parrot-0.1.0.dmg' }
+
+      function apply({ version, dmg }) {
+        for (const a of document.querySelectorAll('a.download')) {
+          a.href = `${RELEASES}/${encodeURIComponent(dmg)}`
+          const label = a.querySelector('.download-label')
+          if (label) label.textContent = `Download for Mac · v${version}`
+        }
+        document.querySelector('.version').textContent = `Version ${version}`
+      }
+
+      apply(FALLBACK)
+      document.getElementById('year').textContent = new Date().getFullYear()
+
+      fetch(`${RELEASES}/latest-mac.yml`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
+        .then((yaml) => {
+          const version = /^version:\s*['"]?([^'"\s]+)/m.exec(yaml)?.[1]
+          const dmg = /^\s*-\s*url:\s*['"]?([^'"\s]+\.dmg)/m.exec(yaml)?.[1]
+          if (version && dmg) apply({ version, dmg })
+        })
+        .catch(() => {})
+    </script>
+    <script>
+      // Interactive demo of the menu bar popover. The sounds are synthesised with Web Audio,
+      // so the page ships no audio files.
+      ;(() => {
+        const mock = document.querySelector('.stage')
+        const tiles = [...mock.querySelectorAll('.tile')]
+        const stopButton = mock.querySelector('.stop')
+        const grid = mock.querySelector('.grid')
+        const power = mock.querySelector('.power')
+        const you = mock.querySelector('.person.you')
+        const volume = mock.querySelector('.volume')
+        let enabled = true
+        let ctx, master, room
+        const voices = new Map() // tile -> { out, timer }
+
+        function audio() {
+          if (!ctx) {
+            ctx = new AudioContext()
+            master = ctx.createGain()
+            master.gain.value = 0.75 * (volume.value / 100)
+            const limiter = ctx.createDynamicsCompressor()
+            limiter.threshold.value = -10
+            limiter.ratio.value = 8
+            master.connect(limiter).connect(ctx.destination)
+            // A small room: a convolver fed with decaying stereo noise.
+            const len = ctx.sampleRate * 1.6
+            const ir = ctx.createBuffer(2, len, ctx.sampleRate)
+            for (let ch = 0; ch < 2; ch++) {
+              const d = ir.getChannelData(ch)
+              for (let i = 0; i < len; i++)
+                d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4)
+            }
+            const verb = ctx.createConvolver()
+            verb.buffer = ir
+            room = ctx.createGain()
+            room.gain.value = 0.22
+            room.connect(verb).connect(master)
+          }
+          if (ctx.state === 'suspended') ctx.resume()
+          return ctx
+        }
+
+        const rand = (a, b) => a + Math.random() * (b - a)
+
+        function pan(out, value) {
+          if (!value) return out
+          const p = ctx.createStereoPanner()
+          p.pan.value = value
+          p.connect(out)
+          return p
+        }
+
+        let noiseBuffer
+        /** A filtered noise burst with a fast attack and exponential decay. */
+        function noise(
+          out,
+          t,
+          dur,
+          { type = 'bandpass', freq = 2000, q = 1, gain = 1, attack = 0.001, panTo = 0 } = {}
+        ) {
+          if (!noiseBuffer) {
+            noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
+            const d = noiseBuffer.getChannelData(0)
+            for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+          }
+          const src = ctx.createBufferSource()
+          src.buffer = noiseBuffer
+          src.loop = true
+          const f = ctx.createBiquadFilter()
+          f.type = type
+          f.frequency.value = freq
+          f.Q.value = q
+          const g = ctx.createGain()
+          g.gain.setValueAtTime(0.0001, t)
+          g.gain.exponentialRampToValueAtTime(gain, t + attack)
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+          src.connect(f).connect(g).connect(pan(out, panTo))
+          src.start(t, Math.random())
+          src.stop(t + dur + 0.01)
+          return f
+        }
+
+        /** A pitched drum: a sine whose pitch drops, with a noise click on the attack. */
+        function drum(out, t, from, to, dur, gain = 0.9, panTo = 0) {
+          const o = ctx.createOscillator()
+          const g = ctx.createGain()
+          o.frequency.setValueAtTime(from, t)
+          o.frequency.exponentialRampToValueAtTime(to, t + dur * 0.6)
+          g.gain.setValueAtTime(0.0001, t)
+          g.gain.exponentialRampToValueAtTime(gain, t + 0.003)
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+          o.connect(g).connect(pan(out, panTo))
+          o.start(t)
+          o.stop(t + dur + 0.01)
+          noise(out, t, 0.02, { type: 'highpass', freq: 3000, gain: gain * 0.25, panTo })
+        }
+
+        function snare(out, t, gain = 0.6, panTo = 0) {
+          drum(out, t, 330, 180, 0.09, gain * 0.7, panTo)
+          noise(out, t, rand(0.14, 0.2), { type: 'highpass', freq: 1500, gain, panTo })
+          noise(out, t, 0.08, { freq: 4500, q: 0.7, gain: gain * 0.6, panTo })
+        }
+
+        /** Inharmonic square waves (the classic drum machine recipe) plus hiss. */
+        function cymbal(out, t, dur, gain = 0.3, panTo = 0) {
+          const g = ctx.createGain()
+          g.gain.setValueAtTime(0.0001, t)
+          g.gain.exponentialRampToValueAtTime(gain, t + 0.005)
+          g.gain.exponentialRampToValueAtTime(gain * 0.3, t + 0.15)
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+          const bp = ctx.createBiquadFilter()
+          bp.type = 'bandpass'
+          bp.frequency.value = 9000
+          bp.Q.value = 0.6
+          const hp = ctx.createBiquadFilter()
+          hp.type = 'highpass'
+          hp.frequency.value = 6000
+          bp.connect(hp).connect(g).connect(pan(out, panTo))
+          for (const r of [2, 3, 4.16, 5.43, 6.79, 8.21]) {
+            const o = ctx.createOscillator()
+            o.type = 'square'
+            o.frequency.value = 40 * r * rand(0.99, 1.01)
+            o.connect(bp)
+            o.start(t)
+            o.stop(t + dur + 0.01)
+          }
+          noise(out, t, dur * 0.9, { type: 'highpass', freq: 7000, gain: gain * 1.2, panTo })
+        }
+
+        /**
+         * A brass note: detuned saws through a low-pass that opens on the attack (the "blat"),
+         * a small scoop up to pitch, and vibrato that fades in on long notes.
+         */
+        function brass(
+          out,
+          t,
+          dur,
+          freq,
+          { gain = 0.15, bright = 2600, vibrato = 0, scoop = 0.97, glideTo, panTo = 0 } = {}
+        ) {
+          const g = ctx.createGain()
+          g.gain.setValueAtTime(0.0001, t)
+          g.gain.exponentialRampToValueAtTime(gain, t + 0.035)
+          g.gain.exponentialRampToValueAtTime(gain * 0.75, t + 0.25)
+          g.gain.setValueAtTime(gain * 0.75, t + Math.max(0.26, dur - 0.12))
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+          const lp = ctx.createBiquadFilter()
+          lp.type = 'lowpass'
+          lp.Q.value = 2
+          lp.frequency.setValueAtTime(freq * 1.5, t)
+          lp.frequency.exponentialRampToValueAtTime(bright, t + 0.06)
+          lp.frequency.exponentialRampToValueAtTime(bright * 0.55, t + 0.4)
+          lp.frequency.setValueAtTime(bright * 0.55, t + Math.max(0.41, dur - 0.2))
+          lp.frequency.exponentialRampToValueAtTime(freq * 1.5, t + dur)
+          lp.connect(g).connect(pan(out, panTo))
+
+          let lfoGain
+          if (vibrato) {
+            const lfo = ctx.createOscillator()
+            lfo.frequency.value = 5.2
+            lfoGain = ctx.createGain()
+            lfoGain.gain.setValueAtTime(0, t)
+            lfoGain.gain.linearRampToValueAtTime(0, t + 0.3)
+            lfoGain.gain.linearRampToValueAtTime(freq * vibrato, t + 0.8)
+            lfo.connect(lfoGain)
+            lfo.start(t)
+            lfo.stop(t + dur)
+          }
+          for (const cents of [-7, 0, 6]) {
+            const o = ctx.createOscillator()
+            o.type = 'sawtooth'
+            o.detune.value = cents
+            o.frequency.setValueAtTime(freq * scoop, t)
+            o.frequency.exponentialRampToValueAtTime(freq, t + 0.06)
+            if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + dur)
+            if (lfoGain) lfoGain.connect(o.frequency)
+            o.connect(lp)
+            o.start(t)
+            o.stop(t + dur + 0.01)
+          }
+        }
+
+        // Each sound schedules itself into `out` starting at `t` and returns its length in seconds.
+        const SOUNDS = {
+          airhorn(out, t) {
+            // Several overdriven reed horns a little out of tune with each other.
+            const drive = ctx.createWaveShaper()
+            const curve = new Float32Array(1024)
+            for (let i = 0; i < curve.length; i++)
+              curve[i] = Math.tanh(((i / curve.length) * 2 - 1) * 4)
+            drive.curve = curve
+            const body = ctx.createBiquadFilter()
+            body.type = 'peaking'
+            body.frequency.value = 1400
+            body.Q.value = 1.5
+            body.gain.value = 8
+            const lp = ctx.createBiquadFilter()
+            lp.type = 'lowpass'
+            lp.frequency.value = 5000
+            const level = ctx.createGain()
+            level.gain.value = 0.22
+            drive.connect(body).connect(lp).connect(level).connect(out)
+
+            const blasts = [
+              [0, 0.16],
+              [0.21, 0.16],
+              [0.42, 1.15]
+            ]
+            for (const [at, len] of blasts) {
+              const start = t + at
+              const env = ctx.createGain()
+              env.gain.setValueAtTime(0.0001, start)
+              env.gain.exponentialRampToValueAtTime(0.5, start + 0.02)
+              env.gain.setValueAtTime(0.5, start + len - 0.05)
+              env.gain.exponentialRampToValueAtTime(0.0001, start + len)
+              env.connect(drive)
+              for (const f of [415, 420, 523, 528, 622]) {
+                const o = ctx.createOscillator()
+                o.type = 'sawtooth'
+                o.frequency.setValueAtTime(f * 0.88, start)
+                o.frequency.exponentialRampToValueAtTime(f, start + 0.04)
+                o.connect(env)
+                o.start(start)
+                o.stop(start + len + 0.01)
+              }
+            }
+            return 1.75
+          },
+
+          drumroll(out, t) {
+            // Alternating sticks, slightly uneven, building up, then a kick and a crash.
+            const len = 2.1
+            let at = 0
+            let hand = 0
+            while (at < len) {
+              const build = 0.12 + Math.pow(at / len, 1.6) * 0.5
+              snare(out, t + at + rand(-0.004, 0.004), build * (hand ? 0.85 : 1), hand ? 0.1 : -0.1)
+              hand ^= 1
+              at += 0.034
+            }
+            drum(out, t + len, 110, 45, 0.5, 0.75)
+            snare(out, t + len, 0.55)
+            cymbal(out, t + len, 2.2, 0.35, 0.2)
+            return len + 2
+          },
+
+          trombone(out, t) {
+            // "Wah wah wah waaah": three falling notes and a long one that sags and wobbles.
+            const notes = [
+              [0, 0.42, 233.1],
+              [0.48, 0.42, 220],
+              [0.96, 0.42, 207.7]
+            ]
+            for (const [at, len, f] of notes)
+              brass(out, t + at, len, f, { gain: 0.16, bright: 1500, scoop: 0.94 })
+            brass(out, t + 1.44, 1.7, 196, {
+              gain: 0.16,
+              bright: 1500,
+              scoop: 0.94,
+              vibrato: 0.035,
+              glideTo: 185
+            })
+            return 3.2
+          },
+
+          applause(out, t) {
+            // A room full of people, each clapping at their own pace.
+            const len = 3
+            for (let person = 0; person < 26; person++) {
+              const rate = rand(0.18, 0.26)
+              const freq = rand(900, 2400)
+              const where = rand(-0.8, 0.8)
+              const loud = rand(1, 2.2)
+              for (let at = rand(0, 0.35); at < len; at += rate * rand(0.92, 1.08)) {
+                const swell = Math.min(1, at / 0.3) * Math.min(1, (len - at) / 1.2)
+                if (swell <= 0.02) continue
+                const g = loud * swell
+                // A clap is a few quick reflections between the palms.
+                noise(out, t + at, rand(0.025, 0.045), { freq, q: 1.6, gain: g, panTo: where })
+                noise(out, t + at + 0.008, 0.02, {
+                  freq: freq * 1.3,
+                  q: 2,
+                  gain: g * 0.5,
+                  panTo: where
+                })
+              }
+            }
+            return len + 0.3
+          },
+
+          crickets(out, t) {
+            // Each chirp is a train of short pulses on one high note; a few crickets around.
+            const len = 3
+            const crickets = [
+              { freq: 4600, every: 0.62, offset: 0, pan: -0.6, gain: 0.22 },
+              { freq: 4950, every: 0.55, offset: 0.21, pan: 0.5, gain: 0.17 },
+              { freq: 4300, every: 0.7, offset: 0.4, pan: 0.05, gain: 0.11 }
+            ]
+            for (const c of crickets) {
+              const o = ctx.createOscillator()
+              o.frequency.value = c.freq
+              const g = ctx.createGain()
+              g.gain.value = 0
+              o.connect(g).connect(pan(out, c.pan))
+              for (let at = c.offset; at < len - 0.2; at += c.every * rand(0.95, 1.05)) {
+                for (let p = 0; p < 4; p++) {
+                  const s = t + at + p * 0.042
+                  g.gain.setValueAtTime(0, s)
+                  g.gain.linearRampToValueAtTime(c.gain, s + 0.008)
+                  g.gain.linearRampToValueAtTime(c.gain * 0.6, s + 0.022)
+                  g.gain.linearRampToValueAtTime(0, s + 0.03)
+                }
+              }
+              o.start(t)
+              o.stop(t + len)
+            }
+            noise(out, t, len, { type: 'lowpass', freq: 400, gain: 0.03, attack: 0.5 })
+            return len
+          },
+
+          bruh(out, t) {
+            // A low male voice: a buzzing source shaped by vowel formants, "b" → "r" → "uh",
+            // trailing into a creaky fry.
+            const len = 0.85
+            const src = ctx.createOscillator()
+            src.type = 'sawtooth'
+            src.frequency.setValueAtTime(118, t)
+            src.frequency.linearRampToValueAtTime(110, t + 0.25)
+            src.frequency.exponentialRampToValueAtTime(72, t + len)
+            const jitter = ctx.createOscillator()
+            const jitterDepth = ctx.createGain()
+            jitter.frequency.value = 31
+            jitterDepth.gain.setValueAtTime(1, t)
+            jitterDepth.gain.linearRampToValueAtTime(14, t + len)
+            jitter.connect(jitterDepth).connect(src.frequency)
+
+            const tilt = ctx.createBiquadFilter()
+            tilt.type = 'lowpass'
+            tilt.frequency.value = 2800
+            src.connect(tilt)
+
+            const voice = ctx.createGain()
+            voice.gain.setValueAtTime(0.0001, t)
+            voice.gain.exponentialRampToValueAtTime(1, t + 0.05)
+            voice.gain.setValueAtTime(1, t + len - 0.25)
+            voice.gain.exponentialRampToValueAtTime(0.0001, t + len)
+            voice.connect(out)
+
+            const formants = [
+              // [gain, Q, [time, Hz]...] for "b", "r", "uh"
+              [1.6, 6, [0, 300], [0.07, 420], [0.2, 640]],
+              [0.9, 10, [0, 800], [0.07, 1100], [0.2, 1190]],
+              [0.45, 12, [0, 2200], [0.07, 1550], [0.22, 2390]]
+            ]
+            for (const [gain, q, ...path] of formants) {
+              const bp = ctx.createBiquadFilter()
+              bp.type = 'bandpass'
+              bp.Q.value = q
+              bp.frequency.setValueAtTime(path[0][1], t)
+              for (const [at, hz] of path.slice(1)) bp.frequency.linearRampToValueAtTime(hz, t + at)
+              const g = ctx.createGain()
+              g.gain.value = gain * 2.2
+              tilt.connect(bp).connect(g).connect(voice)
+            }
+            // Lips opening for the "b".
+            noise(out, t, 0.03, { type: 'lowpass', freq: 700, gain: 0.25 })
+            src.start(t)
+            jitter.start(t)
+            src.stop(t + len)
+            jitter.stop(t + len)
+            return len + 0.1
+          },
+
+          tada(out, t) {
+            // A brass section: a short pickup, then the big held chord with a cymbal.
+            const chord = [261.6, 329.6, 392, 523.3]
+            chord.forEach((f, i) => {
+              const p = (i - 1.5) * 0.3
+              brass(out, t, 0.14, f * 0.94, { gain: 0.07, bright: 3200, scoop: 0.98, panTo: p })
+              brass(out, t + 0.18, 1.5, f, { gain: 0.08, bright: 3600, vibrato: 0.006, panTo: p })
+            })
+            drum(out, t + 0.18, 95, 70, 0.9, 0.8)
+            cymbal(out, t + 0.18, 1.8, 0.25)
+            return 1.9
+          },
+
+          rimshot(out, t) {
+            // Ba-dum-tss.
+            snare(out, t, 0.8)
+            drum(out, t + 0.17, 150, 95, 0.35, 0.9, -0.2)
+            drum(out, t + 0.42, 90, 45, 0.45, 1)
+            cymbal(out, t + 0.42, 1.4, 0.35, 0.25)
+            return 1.85
+          }
+        }
+
+        function stop(tile) {
+          const voice = voices.get(tile)
+          if (!voice) return
+          voices.delete(tile)
+          clearTimeout(voice.timer)
+          clearInterval(voice.countdown)
+          const len = tile.querySelector('.len')
+          len.textContent = len.dataset.len
+          const now = ctx.currentTime
+          voice.out.gain.setValueAtTime(voice.out.gain.value, now)
+          voice.out.gain.linearRampToValueAtTime(0, now + 0.05)
+          setTimeout(() => voice.out.disconnect(), 100)
+          tile.classList.remove('playing')
+          tile.setAttribute('aria-pressed', 'false')
+          stopButton.hidden = voices.size === 0
+          you.classList.toggle('speaking', voices.size > 0)
+        }
+
+        function play(tile) {
+          audio()
+          const out = ctx.createGain()
+          out.connect(master)
+          out.connect(room)
+          const seconds = SOUNDS[tile.dataset.sound](out, ctx.currentTime + 0.01)
+          tile.style.setProperty('--d', `${seconds}s`)
+          tile.classList.add('playing')
+          tile.setAttribute('aria-pressed', 'true')
+          // Count down the time left, like the app.
+          const len = tile.querySelector('.len')
+          const ends = performance.now() + seconds * 1000
+          const tick = () =>
+            (len.textContent = `${Math.max(0, (ends - performance.now()) / 1000).toFixed(1)}s`)
+          tick()
+          voices.set(tile, {
+            out,
+            timer: setTimeout(() => stop(tile), seconds * 1000 + 50),
+            countdown: setInterval(tick, 100)
+          })
+          stopButton.hidden = false
+          you.classList.add('speaking')
+        }
+
+        // Like the app: clicking a playing sound stops it, and a new sound stops the others
+        // unless ⇧ is held (layering).
+        function toggle(tile, layer = false) {
+          if (voices.has(tile)) return stop(tile)
+          if (!enabled) return
+          if (!layer) stopAll()
+          play(tile)
+        }
+
+        const stopAll = () => [...voices.keys()].forEach(stop)
+
+        for (const tile of tiles) {
+          tile.setAttribute('aria-pressed', 'false')
+          tile.addEventListener('click', (e) => toggle(tile, e.shiftKey))
+        }
+        stopButton.addEventListener('click', stopAll)
+
+        // The on/off switch: off pauses everything, as in the app.
+        power.addEventListener('click', () => {
+          enabled = !enabled
+          power.setAttribute('aria-checked', String(enabled))
+          grid.classList.toggle('off', !enabled)
+          mock.querySelector('.pill').hidden = !enabled
+          if (!enabled) stopAll()
+        })
+        volume.addEventListener('input', () => {
+          volume.nextElementSibling.textContent = `${volume.value}%`
+          if (master) master.gain.value = 0.75 * (volume.value / 100)
+        })
+        for (const sw of mock.querySelectorAll('.mix')) {
+          sw.addEventListener('click', () =>
+            sw.setAttribute('aria-checked', String(sw.getAttribute('aria-checked') !== 'true'))
+          )
+        }
+
+        // ⌥1…⌥8, as in the app. e.code is used because ⌥ changes the typed character on a Mac.
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') return stopAll()
+          const digit = /^Digit([1-9])$/.exec(e.code)?.[1]
+          if (!e.altKey || e.metaKey || e.ctrlKey || !digit) return
+          const tile = tiles[digit - 1]
+          if (!tile) return
+          e.preventDefault()
+          toggle(tile, e.shiftKey)
+        })
+      })()
+    </script>
+  </body>
+</html>

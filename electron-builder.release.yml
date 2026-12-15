@@ -1,0 +1,22 @@
+# Release builds (`pnpm release:mac`): everything from electron-builder.yml, plus where
+# updates are published and where the app looks for them.
+#
+# Everything comes from the environment (.env.local locally, the "release" environment
+# in CI; see .env.example):
+#   BUCKET_PUBLIC_URL, BUCKET_NAME, BUCKET_ENDPOINT   where releases go (variables)
+#   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY          upload credentials (secrets, never shipped)
+# Releases live in the bucket's parrot/ folder, so one bucket can hold several apps.
+# electron-builder only expands ${env.NAME} when NAME has no digits, hence no R2_/S3_ names.
+extends: ./electron-builder.yml
+publish:
+  # First entry = what the app checks for updates (public, read-only).
+  - provider: generic
+    url: ${env.BUCKET_PUBLIC_URL}/parrot
+  # Where `--publish always` uploads the release (S3 API).
+  - provider: s3
+    bucket: ${env.BUCKET_NAME}
+    endpoint: ${env.BUCKET_ENDPOINT}
+    path: parrot
+    region: auto
+    # R2 doesn't support object ACLs; make the bucket/domain public instead.
+    acl: null
