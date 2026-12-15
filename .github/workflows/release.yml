@@ -49,12 +49,13 @@ jobs:
     runs-on: macos-15 # Apple Silicon, matches the arm64 build
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4 # version from package.json "packageManager"
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # version from package.json "packageManager"
+      # No dependency cache here: this job holds the signing certificate, so it installs from
+      # the lockfile instead of restoring a cache another run could have written.
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
 
       # Installed apps only update to a HIGHER version, so publishing the same version again
       # would silently replace the files without anyone getting the update.
