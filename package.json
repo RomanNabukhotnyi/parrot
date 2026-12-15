@@ -1,6 +1,6 @@
 {
   "name": "parrot",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A menu bar soundboard for macOS: play your own sounds into voice chats, calls and meetings through a built-in virtual microphone",
   "main": "./out/main/index.js",
   "author": "Roman Nabukhotnyi",
