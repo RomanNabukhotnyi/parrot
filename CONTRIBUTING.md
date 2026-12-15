@@ -28,7 +28,7 @@ Open an issue with:
 5. Test the flows your change touches in the real app (`pnpm dev`). For driver changes, install the driver
    from Settings and check that a call app hears Parrot Microphone.
 
-CI runs the same checks on every pull request.
+CI runs these checks only before a release, not on pull requests, so please run them yourself.
 
 ## The driver
 
